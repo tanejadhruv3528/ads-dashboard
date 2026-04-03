@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Headtrixx — Facebook Ads Performance Report</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  :root {
+    --black: #0A0A0A;
+    --white: #FAFAF8;
+    --accent: #FF4D1C;
+    --accent2: #0057FF;
+    --muted: #6B6B6B;
+    --border: #E2E2DC;
+    --surface: #F3F3EF;
+    --warn: #FF9500;
+    --good: #1AAD5A;
+    --danger: #E5322D;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: var(--white); color: var(--black); font-family: 'DM Sans', sans-serif; font-size: 15px; line-height: 1.6; }
+
+  /* COVER PAGE */
+  .cover { min-height: 100vh; display: grid; grid-template-rows: 1fr auto; padding: 60px; background: var(--black); color: var(--white); position: relative; overflow: hidden; page-break-after: always; }
+  .cover-bg { position: absolute; inset: 0; background: repeating-linear-gradient(90deg, rgba(255,255,255,0.03) 0px, rgba(255,255,255,0.03) 1px, transparent 1px, transparent 80px), repeating-linear-gradient(0deg, rgba(255,255,255,0.03) 0px, rgba(255,255,255,0.03) 1px, transparent 1px, transparent 80px); pointer-events: none; }
+  .cover-accent { position: absolute; top: -100px; right: -100px; width: 500px; height: 500px; background: radial-gradient(circle, rgba(255,77,28,0.2) 0%, transparent 70%); pointer-events: none; }
+  .cover-main { position: relative; z-index: 1; }
+  .cover-tag { display: inline-block; font-family: 'Syne', sans-serif; font-size: 11px; font-weight: 600; letter-spacing: 0.15em; text-transform: uppercase; color: var(--accent); border: 1px solid rgba(255,77,28,0.4); padding: 6px 14px; margin-bottom: 48px; }
+  .cover-title { font-family: 'Syne', sans-serif; font-size: clamp(48px, 7vw, 88px); font-weight: 800; line-height: 0.95; letter-spacing: -0.03em; margin-bottom: 32px; }
+  .cover-title span { color: var(--accent); }
+  .cover-sub { font-size: 18px; font-weight: 300; color: rgba(255,255,255,0.6); max-width: 480px; line-height: 1.7; }
+  .cover-meta { position: relative; z-index: 1; display: flex; justify-content: space-between; align-items: flex-end; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 32px; }
+  .cover-meta-item { }
+  .cover-meta-label { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: rgba(255,255,255,0.4); margin-bottom: 4px; }
+  .cover-meta-val { font-family: 'Syne', sans-serif; font-size: 16px; font-weight: 600; }
+  .cover-stat-row { display: flex; gap: 48px; margin-top: 64px; }
+  .cover-stat { border-left: 2px solid var(--accent); padding-left: 20px; }
+  .cover-stat-num { font-family: 'Syne', sans-serif; font-size: 36px; font-weight: 700; line-height: 1; }
+  .cover-stat-label { font-size: 12px; color: rgba(255,255,255,0.5); margin-top: 4px; }
+
+  /* CONTENT */
+  .page { padding: 60px; max-width: 1100px; margin: 0 auto; }
+  .section { margin-bottom: 72px; }
+  .section-eyebrow { font-size: 11px; font-weight: 600; letter-spacing: 0.15em; text-transform: uppercase; color: var(--accent); margin-bottom: 10px; }
+  .section-title { font-family: 'Syne', sans-serif; font-size: 32px; font-weight: 700; letter-spacing: -0.02em; margin-bottom: 8px; }
+  .section-sub { font-size: 15px; color: var(--muted); margin-bottom: 40px; max-width: 600px; }
+
+  /* KPI GRID */
+  .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; background: var(--border); border: 1px solid var(--border); margin-bottom: 48px; }
+  .kpi-card { background: var(--white); padding: 28px 24px; }
+  .kpi-label { font-size: 11px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; }
+  .kpi-val { font-family: 'Syne', sans-serif; font-size: 34px; font-weight: 700; letter-spacing: -0.02em; line-height: 1; margin-bottom: 6px; }
+  .kpi-note { font-size: 12px; color: var(--muted); }
+  .kpi-val.red { color: var(--danger); }
+  .kpi-val.green { color: var(--good); }
+
+  /* CAMPAIGN TABLE */
+  .camp-table { width: 100%; border-collapse: collapse; }
+  .camp-table th { text-align: left; font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); padding: 10px 16px; border-bottom: 2px solid var(--black); }
+  .camp-table td { padding: 16px; border-bottom: 1px solid var(--border); font-size: 14px; vertical-align: middle; }
+  .camp-table tr:last-child td { border-bottom: none; }
+  .camp-name { font-weight: 500; font-size: 13px; max-width: 200px; }
+  .status-badge { display: inline-block; font-size: 10px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; padding: 3px 8px; border-radius: 3px; }
+  .badge-scale { background: #D4F5E2; color: #0A6632; }
+  .badge-fix { background: #FFF0D6; color: #7A4500; }
+  .badge-pause { background: #FFE0DE; color: #7A1A17; }
+  .badge-awareness { background: #DDE9FF; color: #0033A0; }
+  .bar-cell { width: 120px; }
+  .mini-bar { height: 6px; background: var(--surface); border-radius: 2px; overflow: hidden; }
+  .mini-bar-fill { height: 100%; border-radius: 2px; }
+
+  /* CHARTS */
+  .chart-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; margin-bottom: 48px; }
+  .chart-card { background: var(--surface); padding: 28px; border-radius: 4px; }
+  .chart-card-wide { background: var(--surface); padding: 28px; border-radius: 4px; margin-bottom: 32px; }
+  .chart-title { font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+  .chart-subtitle { font-size: 12px; color: var(--muted); margin-bottom: 24px; }
+  .chart-wrap { position: relative; }
+
+  /* FUNNEL */
+  .funnel-section { margin-bottom: 48px; }
+  .funnel-rows { display: flex; flex-direction: column; gap: 8px; }
+  .funnel-row { display: flex; align-items: center; gap: 16px; }
+  .funnel-lbl { font-size: 12px; color: var(--muted); width: 130px; flex-shrink: 0; text-align: right; }
+  .funnel-bar-outer { flex: 1; background: var(--surface); height: 40px; border-radius: 3px; overflow: hidden; position: relative; }
+  .funnel-bar-inner { height: 100%; display: flex; align-items: center; padding: 0 14px; font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 600; color: white; white-space: nowrap; border-radius: 3px; }
+  .funnel-right { width: 120px; flex-shrink: 0; text-align: right; }
+  .funnel-pct { font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700; }
+  .funnel-drop { font-size: 11px; color: var(--danger); font-weight: 500; }
+  .funnel-ok { font-size: 11px; color: var(--good); font-weight: 500; }
+
+  /* INSIGHTS */
+  .insight-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; }
+  .insight-card { border: 1px solid var(--border); padding: 24px; border-radius: 4px; }
+  .insight-icon { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin-bottom: 16px; font-size: 16px; }
+  .insight-icon.red { background: #FFE0DE; }
+  .insight-icon.amber { background: #FFF0D6; }
+  .insight-icon.green { background: #D4F5E2; }
+  .insight-title { font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 600; margin-bottom: 8px; }
+  .insight-body { font-size: 13px; color: var(--muted); line-height: 1.6; }
+
+  /* RECOMMENDATIONS */
+  .reco-list { display: flex; flex-direction: column; gap: 16px; }
+  .reco-item { display: flex; gap: 20px; padding: 20px 24px; border: 1px solid var(--border); border-radius: 4px; align-items: flex-start; }
+  .reco-num { font-family: 'Syne', sans-serif; font-size: 28px; font-weight: 800; color: var(--border); line-height: 1; flex-shrink: 0; width: 32px; }
+  .reco-content { }
+  .reco-title { font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+  .reco-body { font-size: 13px; color: var(--muted); line-height: 1.6; }
+  .reco-impact { display: inline-block; margin-top: 8px; font-size: 11px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; padding: 3px 10px; border-radius: 3px; }
+  .impact-high { background: #FFE0DE; color: #7A1A17; }
+  .impact-med { background: #FFF0D6; color: #7A4500; }
+
+  /* FOOTER */
+  .report-footer { background: var(--black); color: rgba(255,255,255,0.4); padding: 40px 60px; display: flex; justify-content: space-between; align-items: center; font-size: 12px; margin-top: 80px; }
+  .footer-brand { font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700; color: white; }
+
+  /* LEGEND */
+  .legend { display: flex; flex-wrap: wrap; gap: 16px; margin-bottom: 16px; }
+  .legend-item { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+  .legend-dot { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+
+  .divider { border: none; border-top: 1px solid var(--border); margin: 56px 0; }
+
+  @media print {
+    .cover { page-break-after: always; }
+    .section { page-break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+
+<!-- COVER -->
+<div class="cover">
+  <div class="cover-bg"></div>
+  <div class="cover-accent"></div>
+  <div class="cover-main">
+    <div class="cover-tag">Performance Report</div>
+    <h1 class="cover-title">Facebook Ads<br><span>Analysis</span></h1>
+    <p class="cover-sub">A comprehensive breakdown of campaign performance, funnel health, and actionable recommendations for Headtrixx.</p>
+    <div class="cover-stat-row">
+      <div class="cover-stat">
+        <div class="cover-stat-num">₹17,106</div>
+        <div class="cover-stat-label">Total spend (30 days)</div>
+      </div>
+      <div class="cover-stat">
+        <div class="cover-stat-num">1.92M</div>
+        <div class="cover-stat-label">Total impressions</div>
+      </div>
+      <div class="cover-stat">
+        <div class="cover-stat-num">4,694</div>
+        <div class="cover-stat-label">Total clicks</div>
+      </div>
+      <div class="cover-stat">
+        <div class="cover-stat-num">4</div>
+        <div class="cover-stat-label">Purchases recorded</div>
+      </div>
+    </div>
+  </div>
+  <div class="cover-meta">
+    <div class="cover-meta-item">
+      <div class="cover-meta-label">Account</div>
+      <div class="cover-meta-val">Headtrixx</div>
+    </div>
+    <div class="cover-meta-item">
+      <div class="cover-meta-label">Period</div>
+      <div class="cover-meta-val">Mar 4 – Apr 2, 2026</div>
+    </div>
+    <div class="cover-meta-item">
+      <div class="cover-meta-label">Platform</div>
+      <div class="cover-meta-val">Facebook Ads</div>
+    </div>
+    <div class="cover-meta-item">
+      <div class="cover-meta-label">Campaigns</div>
+      <div class="cover-meta-val">4 Active</div>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN CONTENT -->
+<div class="page">
+
+  <!-- SECTION 1: KPIs -->
+  <div class="section">
+    <div class="section-eyebrow">Overview</div>
+    <h2 class="section-title">30-Day Performance Summary</h2>
+    <p class="section-sub">Key metrics across all 4 active campaigns for the period March 4 – April 2, 2026.</p>
+
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">Total Spend</div>
+        <div class="kpi-val">₹17,106</div>
+        <div class="kpi-note">Across 4 campaigns</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Impressions</div>
+        <div class="kpi-val">1.92M</div>
+        <div class="kpi-note">Unique reach: 1.62M</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Total Clicks</div>
+        <div class="kpi-val">4,694</div>
+        <div class="kpi-note">Avg CTR: 0.24%</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Avg. CPC</div>
+        <div class="kpi-val">₹3.64</div>
+        <div class="kpi-note">Range: ₹1.71 – ₹9.14</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Landing Page Views</div>
+        <div class="kpi-val">2,430</div>
+        <div class="kpi-note">52% of clicks reached page</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Add to Carts</div>
+        <div class="kpi-val">15</div>
+        <div class="kpi-note">0.6% of landing page visits</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Checkouts Initiated</div>
+        <div class="kpi-val">65</div>
+        <div class="kpi-note">From all campaigns</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Purchases</div>
+        <div class="kpi-val red">4</div>
+        <div class="kpi-note">Cost per purchase: ₹4,277</div>
+      </div>
+    </div>
+
+    <!-- Spend by campaign chart -->
+    <div class="chart-grid">
+      <div class="chart-card">
+        <div class="chart-title">Spend by campaign</div>
+        <div class="chart-subtitle">Budget distribution across all 4 campaigns</div>
+        <div class="chart-wrap" style="height: 260px;">
+          <canvas id="spendPie"></canvas>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Clicks by campaign</div>
+        <div class="chart-subtitle">Share of total clicks driven per campaign</div>
+        <div class="chart-wrap" style="height: 260px;">
+          <canvas id="clicksPie"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- SECTION 2: CAMPAIGN BREAKDOWN -->
+  <div class="section">
+    <div class="section-eyebrow">Campaign Analysis</div>
+    <h2 class="section-title">Campaign-by-Campaign Breakdown</h2>
+    <p class="section-sub">Performance metrics and status assessment for each active campaign.</p>
+
+    <table class="camp-table">
+      <thead>
+        <tr>
+          <th>Campaign</th>
+          <th>Status</th>
+          <th>Spend</th>
+          <th>Impressions</th>
+          <th>Clicks</th>
+          <th>CTR</th>
+          <th>CPC</th>
+          <th>Efficiency</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><div class="camp-name">Headtrixx-angle-testing</div></td>
+          <td><span class="status-badge badge-scale">Scale this</span></td>
+          <td>₹2,878</td>
+          <td>124K</td>
+          <td>1,682</td>
+          <td>1.36%</td>
+          <td style="color: var(--good); font-weight: 600;">₹1.71</td>
+          <td class="bar-cell"><div class="mini-bar"><div class="mini-bar-fill" style="width: 100%; background: var(--good);"></div></div></td>
+        </tr>
+        <tr>
+          <td><div class="camp-name">TGF_Sales_5-3-26 – Copy</div></td>
+          <td><span class="status-badge badge-fix">Needs fix</span></td>
+          <td>₹10,786</td>
+          <td>281K</td>
+          <td>2,465</td>
+          <td>0.88%</td>
+          <td style="color: var(--warn); font-weight: 600;">₹4.38</td>
+          <td class="bar-cell"><div class="mini-bar"><div class="mini-bar-fill" style="width: 48%; background: var(--warn);"></div></div></td>
+        </tr>
+        <tr>
+          <td><div class="camp-name">TGF_Awareness_20-2-26</div></td>
+          <td><span class="status-badge badge-awareness">Awareness</span></td>
+          <td>₹2,501</td>
+          <td>1.5M</td>
+          <td>444</td>
+          <td>0.03%</td>
+          <td style="font-weight: 600;">₹5.63</td>
+          <td class="bar-cell"><div class="mini-bar"><div class="mini-bar-fill" style="width: 38%; background: #378ADD;"></div></div></td>
+        </tr>
+        <tr>
+          <td><div class="camp-name">TGF_BOF_Sales_26-3-26</div></td>
+          <td><span class="status-badge badge-pause">Pause / cut</span></td>
+          <td>₹941</td>
+          <td>11.8K</td>
+          <td>103</td>
+          <td>0.87%</td>
+          <td style="color: var(--danger); font-weight: 600;">₹9.14</td>
+          <td class="bar-cell"><div class="mini-bar"><div class="mini-bar-fill" style="width: 19%; background: var(--danger);"></div></div></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- SECTION 3: CPC TREND -->
+  <div class="section">
+    <div class="section-eyebrow">Trend Analysis</div>
+    <h2 class="section-title">CPC Over Time — TGF_Sales Campaign</h2>
+    <p class="section-sub">Daily cost-per-click showing a clear fatigue signal from mid-March onward.</p>
+
+    <div class="chart-card-wide">
+      <div class="chart-title">Daily CPC — TGF_Sales_5-3-26</div>
+      <div class="chart-subtitle">Red bars indicate CPC above ₹6 threshold — audience fatigue zone</div>
+      <div class="chart-wrap" style="height: 280px;">
+        <canvas id="cpcTrend"></canvas>
+      </div>
+    </div>
+
+    <div class="chart-grid">
+      <div class="chart-card">
+        <div class="chart-title">Daily spend — all campaigns</div>
+        <div class="chart-subtitle">How budget was distributed day by day</div>
+        <div class="chart-wrap" style="height: 240px;">
+          <canvas id="dailySpend"></canvas>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">CTR comparison</div>
+        <div class="chart-subtitle">Click-through rate across campaigns</div>
+        <div class="chart-wrap" style="height: 240px;">
+          <canvas id="ctrBar"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- SECTION 4: FUNNEL -->
+  <div class="section">
+    <div class="section-eyebrow">Funnel Analysis</div>
+    <h2 class="section-title">Where Your Budget Is Leaking</h2>
+    <p class="section-sub">Tracking where users drop off — from ad click to final purchase — across TGF_Sales, your highest-spend campaign.</p>
+
+    <div class="funnel-section">
+      <div class="funnel-rows">
+        <div class="funnel-row">
+          <div class="funnel-lbl">Ad Clicks</div>
+          <div class="funnel-bar-outer">
+            <div class="funnel-bar-inner" style="width: 100%; background: #0057FF;">2,465 clicks</div>
+          </div>
+          <div class="funnel-right"><div class="funnel-pct">100%</div><div class="funnel-ok">Baseline</div></div>
+        </div>
+        <div class="funnel-row">
+          <div class="funnel-lbl">Landing Page Views</div>
+          <div class="funnel-bar-outer">
+            <div class="funnel-bar-inner" style="width: 52%; background: #1877F2;">1,284 views</div>
+          </div>
+          <div class="funnel-right"><div class="funnel-pct">52%</div><div class="funnel-drop">-48% lost</div></div>
+        </div>
+        <div class="funnel-row">
+          <div class="funnel-lbl">Add to Cart</div>
+          <div class="funnel-bar-outer">
+            <div class="funnel-bar-inner" style="width: 4.5%; min-width: 80px; background: var(--warn);">11 users</div>
+          </div>
+          <div class="funnel-right"><div class="funnel-pct">0.9%</div><div class="funnel-drop">-98% drop</div></div>
+        </div>
+        <div class="funnel-row">
+          <div class="funnel-lbl">Checkout Started</div>
+          <div class="funnel-bar-outer">
+            <div class="funnel-bar-inner" style="width: 2.3%; min-width: 90px; background: #E57200;">56 users</div>
+          </div>
+          <div class="funnel-right"><div class="funnel-pct">2.3%</div><div class="funnel-drop">+45 from ATC</div></div>
+        </div>
+        <div class="funnel-row">
+          <div class="funnel-lbl">Purchase Completed</div>
+          <div class="funnel-bar-outer">
+            <div class="funnel-bar-inner" style="width: 0.8%; min-width: 80px; background: var(--danger);">4 purchases</div>
+          </div>
+          <div class="funnel-right"><div class="funnel-pct">0.16%</div><div class="funnel-drop">52 abandoned</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="chart-card-wide" style="margin-top: 32px;">
+      <div class="chart-title">Funnel drop-off visualisation</div>
+      <div class="chart-subtitle">Users lost at each stage of the conversion funnel</div>
+      <div class="chart-wrap" style="height: 260px;">
+        <canvas id="funnelChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- SECTION 5: KEY INSIGHTS -->
+  <div class="section">
+    <div class="section-eyebrow">Key Insights</div>
+    <h2 class="section-title">What the Data Is Telling Us</h2>
+    <p class="section-sub">Three critical findings that explain why sales have not materialised despite significant ad spend.</p>
+
+    <div class="insight-grid">
+      <div class="insight-card">
+        <div class="insight-icon red">⚠</div>
+        <div class="insight-title">48% of clicks never reach the page</div>
+        <div class="insight-body">1,181 people clicked but never landed on the site. This points to a slow-loading or mobile-broken landing page. Half the ad budget is wasted before anyone sees the product.</div>
+      </div>
+      <div class="insight-card">
+        <div class="insight-icon red">⚠</div>
+        <div class="insight-title">99% of visitors don't add to cart</div>
+        <div class="insight-body">Only 11 of 1,284 page visitors added to cart (0.9%). Industry average is 5–10%. This is a landing page conversion problem — not an ads problem. More budget will not fix this.</div>
+      </div>
+      <div class="insight-card">
+        <div class="insight-icon amber">↑</div>
+        <div class="insight-title">52 buyers abandoned at checkout</div>
+        <div class="insight-body">These were the hottest leads — people ready to buy. Unexpected costs, too many form fields, or lack of trust signals are the likely causes. Without retargeting, they are permanently lost.</div>
+      </div>
+      <div class="insight-card">
+        <div class="insight-icon amber">↑</div>
+        <div class="insight-title">TGF_Sales CPC tripled in 2 weeks</div>
+        <div class="insight-body">CPC rose from ₹2–3 in early March to ₹13 by late March — a textbook ad fatigue signal. The audience has exhausted this creative. New creatives are essential before more budget is added.</div>
+      </div>
+      <div class="insight-card">
+        <div class="insight-icon green">✓</div>
+        <div class="insight-title">Angle-testing is your best performer</div>
+        <div class="insight-body">At ₹1.71 CPC and 1.36% CTR, this campaign is 2.5× more efficient than TGF_Sales. The creative angle resonates. Budget should be shifted here immediately.</div>
+      </div>
+      <div class="insight-card">
+        <div class="insight-icon red">⚠</div>
+        <div class="insight-title">No conversion tracking in place</div>
+        <div class="insight-body">The Facebook Pixel is not firing purchase events, meaning Facebook cannot optimise for buyers. All campaigns are optimising for clicks — not revenue. This must be fixed before scaling.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- SECTION 6: RECOMMENDATIONS -->
+  <div class="section">
+    <div class="section-eyebrow">Action Plan</div>
+    <h2 class="section-title">Recommendations</h2>
+    <p class="section-sub">Prioritised actions to fix the funnel, reduce wasted spend, and start driving actual sales.</p>
+
+    <div class="reco-list">
+      <div class="reco-item">
+        <div class="reco-num">01</div>
+        <div class="reco-content">
+          <div class="reco-title">Install Facebook Pixel with Purchase event tracking</div>
+          <div class="reco-body">Without this, Facebook cannot optimise for buyers. All four campaigns are currently flying blind. Setting up the Pixel purchase event is the single most important action — it unlocks conversion-based bidding and real ROAS data.</div>
+          <span class="reco-impact impact-high">Highest priority</span>
+        </div>
+      </div>
+      <div class="reco-item">
+        <div class="reco-num">02</div>
+        <div class="reco-content">
+          <div class="reco-title">Fix the landing page — speed and mobile experience</div>
+          <div class="reco-body">48% of paid clicks are lost before anyone sees the product. Test load speed at pagespeed.web.dev and aim for under 3 seconds on mobile. Ensure the page headline matches what the ad promises, add clear product images, visible pricing, reviews, and a prominent CTA button.</div>
+          <span class="reco-impact impact-high">Highest priority</span>
+        </div>
+      </div>
+      <div class="reco-item">
+        <div class="reco-num">03</div>
+        <div class="reco-content">
+          <div class="reco-title">Shift budget from TGF_Sales to Headtrixx-angle-testing</div>
+          <div class="reco-body">Angle-testing delivers clicks at ₹1.71 versus TGF_Sales recent rate of ₹10–13. Redirect ₹300–400/day from TGF_Sales to the better-performing campaign immediately. Scale the winner, pause the fatigued one.</div>
+          <span class="reco-impact impact-high">Highest priority</span>
+        </div>
+      </div>
+      <div class="reco-item">
+        <div class="reco-num">04</div>
+        <div class="reco-content">
+          <div class="reco-title">Refresh TGF_Sales creatives with 3 new hooks</div>
+          <div class="reco-body">Introduce at least 3 completely new creatives — different visual format (try Reels/video), different hook style (problem-led, social proof, direct offer). Do not simply change the copy on the existing format; the audience has seen it too many times.</div>
+          <span class="reco-impact impact-med">Medium priority</span>
+        </div>
+      </div>
+      <div class="reco-item">
+        <div class="reco-num">05</div>
+        <div class="reco-content">
+          <div class="reco-title">Set up checkout abandonment retargeting</div>
+          <div class="reco-body">52 people reached checkout and did not complete the purchase. Create a dedicated retargeting campaign targeting this audience with a small incentive (free shipping or 5–10% discount). These are the highest-intent users and the easiest potential sales to recover.</div>
+          <span class="reco-impact impact-med">Medium priority</span>
+        </div>
+      </div>
+      <div class="reco-item">
+        <div class="reco-num">06</div>
+        <div class="reco-content">
+          <div class="reco-title">Pause TGF_BOF_Sales until funnel is fixed</div>
+          <div class="reco-body">At ₹9.14 CPC and ₹92.9 cost-per-purchase with no confirmed sales, this campaign cannot be justified. Pause it, fix the page and tracking first, then relaunch BOF with a tightly defined retargeting audience (website visitors + video viewers 75%+).</div>
+          <span class="reco-impact impact-med">Medium priority</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- FOOTER -->
+<div class="report-footer">
+  <div>
+    <div class="footer-brand">Headtrixx</div>
+    <div style="margin-top: 4px;">Facebook Ads Performance Report — March 4 to April 2, 2026</div>
+  </div>
+  <div style="text-align: right;">
+    <div>Data sourced via Windsor.ai</div>
+    <div style="margin-top: 4px;">Generated April 4, 2026</div>
+  </div>
+</div>
+
+<script>
+const campColors = ['#1AAD5A','#0057FF','#6B6B6B','#E5322D'];
+const campNames = ['Angle-testing','TGF_Sales','TGF_Awareness','TGF_BOF'];
+
+new Chart(document.getElementById('spendPie'), {
+  type: 'doughnut',
+  data: {
+    labels: campNames,
+    datasets: [{ data: [2878, 10786, 2501, 941], backgroundColor: campColors, borderWidth: 0 }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    cutout: '65%',
+    plugins: {
+      legend: { display: false },
+      tooltip: { callbacks: { label: ctx => ' ₹' + ctx.parsed.toLocaleString('en-IN') } }
+    }
+  },
+  plugins: [{
+    id: 'centerText',
+    beforeDraw(chart) {
+      const { width, height, ctx } = chart;
+      ctx.save();
+      ctx.font = 'bold 20px Syne, sans-serif';
+      ctx.fillStyle = '#0A0A0A';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('₹17,106', width/2, height/2 - 10);
+      ctx.font = '12px DM Sans, sans-serif';
+      ctx.fillStyle = '#6B6B6B';
+      ctx.fillText('total spend', width/2, height/2 + 14);
+      ctx.restore();
+    }
+  }]
+});
+
+new Chart(document.getElementById('clicksPie'), {
+  type: 'doughnut',
+  data: {
+    labels: campNames,
+    datasets: [{ data: [1682, 2465, 444, 103], backgroundColor: campColors, borderWidth: 0 }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    cutout: '65%',
+    plugins: {
+      legend: { display: false },
+      tooltip: { callbacks: { label: ctx => ' ' + ctx.parsed.toLocaleString('en-IN') + ' clicks' } }
+    }
+  },
+  plugins: [{
+    id: 'centerText2',
+    beforeDraw(chart) {
+      const { width, height, ctx } = chart;
+      ctx.save();
+      ctx.font = 'bold 20px Syne, sans-serif';
+      ctx.fillStyle = '#0A0A0A';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('4,694', width/2, height/2 - 10);
+      ctx.font = '12px DM Sans, sans-serif';
+      ctx.fillStyle = '#6B6B6B';
+      ctx.fillText('total clicks', width/2, height/2 + 14);
+      ctx.restore();
+    }
+  }]
+});
+
+const cpcData = [
+  {d:'Mar 5',v:1.69},{d:'Mar 6',v:4.36},{d:'Mar 7',v:4.67},{d:'Mar 8',v:3.46},{d:'Mar 9',v:3.41},
+  {d:'Mar 10',v:4.59},{d:'Mar 12',v:2.59},{d:'Mar 13',v:3.49},{d:'Mar 14',v:2.92},{d:'Mar 15',v:3.10},
+  {d:'Mar 16',v:3.08},{d:'Mar 17',v:2.35},{d:'Mar 18',v:3.09},{d:'Mar 19',v:7.19},{d:'Mar 20',v:10.00},
+  {d:'Mar 21',v:13.23},{d:'Mar 22',v:13.04},{d:'Mar 23',v:10.01},{d:'Mar 24',v:9.22},{d:'Mar 25',v:5.63},
+  {d:'Mar 26',v:6.80},{d:'Mar 27',v:11.24},{d:'Mar 28',v:13.07},{d:'Mar 29',v:9.03},{d:'Mar 30',v:7.26},
+  {d:'Mar 31',v:3.67},{d:'Apr 1',v:3.20},{d:'Apr 2',v:2.88}
+];
+new Chart(document.getElementById('cpcTrend'), {
+  type: 'bar',
+  data: {
+    labels: cpcData.map(p => p.d),
+    datasets: [{
+      data: cpcData.map(p => +p.v.toFixed(2)),
+      backgroundColor: cpcData.map(p => p.v > 6 ? '#E5322D' : '#0057FF'),
+      borderRadius: 3,
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ' ₹' + ctx.parsed.y.toFixed(2) } } },
+    scales: {
+      y: { ticks: { callback: v => '₹' + v }, grid: { color: 'rgba(0,0,0,0.05)' }, border: { display: false } },
+      x: { ticks: { font: { size: 11 }, maxRotation: 45 }, grid: { display: false } }
+    }
+  }
+});
+
+const datesSales = ['Mar 5','Mar 6','Mar 7','Mar 8','Mar 9','Mar 10','Mar 12','Mar 13','Mar 14','Mar 15','Mar 16','Mar 17','Mar 18','Mar 19','Mar 20','Mar 21','Mar 22','Mar 23','Mar 24','Mar 25','Mar 26','Mar 27','Mar 28','Mar 29','Mar 30','Mar 31','Apr 1','Apr 2'];
+const spendSales = [122,331,449,353,403,454,321,566,584,419,351,313,343,410,370,251,378,380,221,141,367,393,549,388,356,547,473,435];
+new Chart(document.getElementById('dailySpend'), {
+  type: 'line',
+  data: {
+    labels: datesSales,
+    datasets: [{
+      label: 'TGF_Sales daily spend (₹)',
+      data: spendSales,
+      borderColor: '#0057FF',
+      backgroundColor: 'rgba(0,87,255,0.07)',
+      borderWidth: 2,
+      pointRadius: 2,
+      fill: true,
+      tension: 0.3
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ' ₹' + ctx.parsed.y } } },
+    scales: {
+      y: { ticks: { callback: v => '₹' + v }, grid: { color: 'rgba(0,0,0,0.05)' }, border: { display: false } },
+      x: { ticks: { maxTicksLimit: 8, font: { size: 11 } }, grid: { display: false } }
+    }
+  }
+});
+
+new Chart(document.getElementById('ctrBar'), {
+  type: 'bar',
+  data: {
+    labels: campNames,
+    datasets: [{
+      data: [1.36, 0.88, 0.03, 0.87],
+      backgroundColor: campColors,
+      borderRadius: 4,
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ' ' + ctx.parsed.y + '%' } } },
+    scales: {
+      y: { ticks: { callback: v => v + '%' }, grid: { color: 'rgba(0,0,0,0.05)' }, border: { display: false } },
+      x: { grid: { display: false }, ticks: { font: { size: 11 } } }
+    }
+  }
+});
+
+new Chart(document.getElementById('funnelChart'), {
+  type: 'bar',
+  data: {
+    labels: ['Clicks', 'Landing page', 'Add to cart', 'Checkout', 'Purchase'],
+    datasets: [{
+      label: 'Users',
+      data: [2465, 1284, 11, 56, 4],
+      backgroundColor: ['#0057FF','#1877F2','#E57200','#FF9500','#E5322D'],
+      borderRadius: 4,
+    }]
+  },
+  options: {
+    indexAxis: 'y',
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { ticks: { callback: v => v.toLocaleString('en-IN') }, grid: { color: 'rgba(0,0,0,0.05)' }, border: { display: false } },
+      y: { grid: { display: false }, ticks: { font: { size: 13 } } }
+    }
+  }
+});
+</script>
+</body>
+</html>
